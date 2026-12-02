@@ -205,6 +205,12 @@ One entry per decision. Newest at the bottom. Quote Ron's words when he makes th
 - **Why:** Nothing in the UI linked to those index pages, so they were dead ends; properties and the rent roll are the real entry points, and parent back links match how operators move through the data.
 - **Ron:** "Approved."
 
+### D-032 · 2026-12-02 · Web services moved to Render's Free plan after the hiring review
+- **Decision:** Both web services (`leaseboard-admin`, `leaseboard-board`) move from the paid `0.5c-512mb` to Render's `free` web plan; the database stays on the paid `0.1c-256mb`. The admin's `bin/rails db:migrate` (which triggers the `db:privileges` hook) moves from a `preDeployCommand` to the end of the build command, since the free plan does not run a `preDeployCommand`.
+- **Options considered:** keep the paid web plans; free web plan with the database kept paid (chosen); free web plan with a free database — rejected, a free managed Postgres expires after about 30 days.
+- **Why:** The hiring review is over, so the paid web tier is no longer needed; a free web service still reaches the paid database over the private network when they share a region (all three are in `oregon`). The free plan does not run a `preDeployCommand` (paid-only), so migrations move to the build — the pattern Render's Rails guide recommends for non-paid plans — keeping the `db:privileges` grant working.
+- **Ron:** "Approved."
+
 ## Versions (pin at setup)
 Checked 2026-11-21 against official release pages. Library versions (Rails, Phoenix, LiveView, Sanity) are the current releases. Lock files pin them when the apps are generated.
 
