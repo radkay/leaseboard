@@ -9,12 +9,12 @@ One database, owned by Rails. The **admin** (Rails) is the only writer; the
 owner `admin_prod`). Everything secret is `sync: false` — you set it by hand. Keep
 all three in the same region.
 
-## Plans and cost (D-020, D-032)
+## Plans and cost (D-026, D-032)
 
 - Database `leaseboard_prod`: **`0.1c-256mb`** — a paid plan (Render's current id
   for the plan formerly called *Basic-256mb*), billed per second.
 - Both web services: Render's **`free`** web plan (0.1 CPU / 512 MB). Moved down
-  from the paid `0.5c-512mb` (*Starter*) after the hiring review (D-032).
+  from the paid `0.5c-512mb` (*Starter*) to cut cost (D-032).
 
 Plan ids are from Render's compute-plan reference
 (https://render.com/docs/compute-plans). A free web service spins down after 15
@@ -24,7 +24,7 @@ network when they share a region. Because the free plan does not run a
 `preDeployCommand` ("Available for paid web services…",
 https://render.com/docs/blueprint-spec), the admin runs `bin/rails db:migrate` at
 the end of its **build** instead (https://render.com/docs/deploy-rails-8). Delete
-the resources after the job search.
+the resources when the demo is no longer needed.
 
 ## 1. Create the Blueprint
 

@@ -14,7 +14,7 @@
 #   https://render.com/docs/compute-plans
 # The database is a paid plan: `0.1c-256mb` (the legacy alias Ron used is
 # "Basic-256mb"). Both web services run on Render's `free` web plan (0.1 CPU /
-# 512 MB) after the hiring review (D-032); the database stays paid. A free web
+# 512 MB) (D-032); the database stays paid. A free web
 # service spins down after 15 minutes idle and takes about a minute to spin back
 # up (https://render.com/docs/free), but still reaches data stores over the
 # private network when they share a region — which the internal DATABASE_URLs
