@@ -11,6 +11,8 @@ All data is synthetic.
 - **Occupancy board:** https://leaseboard-board.onrender.com
 - **Public listing page:** https://leaseboard-admin.onrender.com/listings/maple-court
 
+Hosted on free instances; the first load after idle can take about a minute.
+
 ![Signing a lease in the admin updates the live board](docs/leaseboard-demo.gif)
 
 Signing a lease in the admin (left) updates the live board (right) with no reload.

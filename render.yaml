@@ -12,9 +12,13 @@
 # references:
 #   https://render.com/docs/blueprint-spec
 #   https://render.com/docs/compute-plans
-# Plans use Render's current compute identifiers; the names Ron referenced are the
-# legacy aliases for the same tiers: db "Basic-256mb" = `0.1c-256mb`, web "Starter"
-# = `0.5c-512mb`.
+# The database is a paid plan: `0.1c-256mb` (the legacy alias Ron used is
+# "Basic-256mb"). Both web services run on Render's `free` web plan (0.1 CPU /
+# 512 MB) after the hiring review (D-032); the database stays paid. A free web
+# service spins down after 15 minutes idle and takes about a minute to spin back
+# up (https://render.com/docs/free), but still reaches data stores over the
+# private network when they share a region — which the internal DATABASE_URLs
+# below rely on, so keep all three resources in the same region.
 
 databases:
   - name: leaseboard-db # Render resource label only; the database is `databaseName`
@@ -31,14 +35,17 @@ services:
   - type: web
     name: leaseboard-admin
     runtime: ruby
-    plan: "0.5c-512mb"
+    plan: free
     region: oregon
     rootDir: apps/admin
+    # Free web services don't run a preDeployCommand (that field is "Available for
+    # paid web services, private services, and background workers" —
+    # https://render.com/docs/blueprint-spec), so db:migrate runs at the end of the
+    # build instead (Render's Rails guide recommends exactly this for non-paid plans:
+    # https://render.com/docs/deploy-rails-8). db:migrate still triggers the
+    # db:privileges hook that grants reader_prod its read surface, so reader_prod must
+    # already exist (created by hand, see docs/DEPLOY.md).
     buildCommand: "./bin/render-build.sh"
-    # Runs after build, before the new version takes traffic (paid plans only).
-    # db:migrate triggers the db:privileges hook, which grants reader_prod its read
-    # surface — so reader_prod must already exist (created by hand, see DEPLOY.md).
-    preDeployCommand: "bin/rails db:migrate"
     startCommand: "bin/rails server"
     healthCheckPath: /up
     envVars:
@@ -71,7 +78,7 @@ services:
   - type: web
     name: leaseboard-board
     runtime: docker
-    plan: "0.5c-512mb"
+    plan: free
     region: oregon
     dockerfilePath: apps/board/Dockerfile
     dockerContext: apps/board

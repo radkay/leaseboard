@@ -9,8 +9,7 @@ service (or `render.yaml`) should use — Render itself is configured by Agent B
 
 | Step | Command |
 | --- | --- |
-| **Build** | `./bin/render-build.sh` |
-| **Release** (pre-deploy, runs each deploy) | `bin/rails db:migrate` |
+| **Build** | `./bin/render-build.sh` (ends with `bin/rails db:migrate`) |
 | **Start** | `bin/rails server` |
 
 Notes:
@@ -20,12 +19,15 @@ Notes:
   a real secret (none is needed to compile assets).
 - `bin/rails server` reads `config/puma.rb`, which binds to `PORT` (Render sets it) and
   `RAILS_MAX_THREADS` threads.
-- The release step runs migrations before the new version takes traffic, then applies the
-  privileges script (`db/privileges.sql`) through the `db:privileges` hook that `db:migrate`
-  triggers — granting the read-only `reader_prod` role exactly the board's read surface and
-  locking down the status function. Migrations never create roles (CONTRACT.md): `reader_prod`
-  is created once by Ron, with SQL (`CREATE ROLE reader_prod LOGIN PASSWORD '…'`), before the
-  first deploy, so `db:privileges` has a role to grant.
+- The build ends with `bin/rails db:migrate`. The service is on Render's free web plan, which
+  does not run a `preDeployCommand`, so migrations run in the build — the pattern Render's Rails
+  guide recommends for non-paid plans (https://render.com/docs/deploy-rails-8); `DATABASE_URL`
+  is available at build time (D-032). `db:migrate` applies the privileges script
+  (`db/privileges.sql`) through the `db:privileges` hook it triggers — granting the read-only
+  `reader_prod` role exactly the board's read surface and locking down the status function.
+  Migrations never create roles (CONTRACT.md): `reader_prod` is created once by Ron, with SQL
+  (`CREATE ROLE reader_prod LOGIN PASSWORD '…'`), before the first deploy, so `db:privileges`
+  has a role to grant.
 
 ## Environment variables
 
@@ -65,4 +67,4 @@ ALLOW_SEED_RESET=1 bin/rails db:seed
 ```
 
 Do not set `ALLOW_SEED_RESET` as a persistent service variable, and never add seeding to
-the build or release commands — a redeploy would wipe live data.
+the build or start commands — a redeploy would wipe live data.

@@ -9,18 +9,22 @@ One database, owned by Rails. The **admin** (Rails) is the only writer; the
 owner `admin_prod`). Everything secret is `sync: false` — you set it by hand. Keep
 all three in the same region.
 
-## Plans and cost (D-020)
+## Plans and cost (D-020, D-032)
 
-Paid plans for the demo period, billed per second on Render:
-
-- Database `leaseboard_prod`: **`0.1c-256mb`** (Render's current id for the plan
-  formerly called *Basic-256mb*).
-- Both web services: **`0.5c-512mb`** (formerly *Starter*).
+- Database `leaseboard_prod`: **`0.1c-256mb`** — a paid plan (Render's current id
+  for the plan formerly called *Basic-256mb*), billed per second.
+- Both web services: Render's **`free`** web plan (0.1 CPU / 512 MB). Moved down
+  from the paid `0.5c-512mb` (*Starter*) after the hiring review (D-032).
 
 Plan ids are from Render's compute-plan reference
-(https://render.com/docs/compute-plans); a paid web plan is required because the
-admin uses a **pre-deploy** command, which the free plan does not run. Downgrade or
-delete the resources after the job search.
+(https://render.com/docs/compute-plans). A free web service spins down after 15
+minutes without traffic and takes about a minute to spin back up
+(https://render.com/docs/free); it still reaches the database over the private
+network when they share a region. Because the free plan does not run a
+`preDeployCommand` ("Available for paid web services…",
+https://render.com/docs/blueprint-spec), the admin runs `bin/rails db:migrate` at
+the end of its **build** instead (https://render.com/docs/deploy-rails-8). Delete
+the resources after the job search.
 
 ## 1. Create the Blueprint
 
@@ -33,11 +37,12 @@ Set what you can now (step 3). You can set the board's `DATABASE_URL` later (ste
 
 ## 2. Create the `reader_prod` role — before the first deploy
 
-The admin's pre-deploy runs `bin/rails db:migrate`, which triggers the
+The admin's build ends with `bin/rails db:migrate`, which triggers the
 `db:privileges` hook that **grants** `reader_prod` its read surface. Migrations
 never create roles (CONTRACT.md), so **`reader_prod` must already exist** or that
-grant fails and the deploy fails. Create it as soon as the database is provisioned
-— ideally before the admin finishes building, so the first pre-deploy succeeds.
+grant fails and the build (and deploy) fails. Create it as soon as the database is
+provisioned — ideally before the admin finishes building, so the first build
+succeeds.
 
 Open a `psql` session to the database **as the owner `admin_prod`** (use the
 database's *External Connection* string / the dashboard's **PSQL Command**, which
@@ -92,8 +97,8 @@ is wired from the database automatically — don't set it.
 
 ## 4. First deploy (migrations + privileges)
 
-With `reader_prod` created, let the admin deploy (or redeploy it). Its pre-deploy
-runs `bin/rails db:migrate`, which migrates the schema and — through the
+With `reader_prod` created, let the admin deploy (or redeploy it). Its build ends
+with `bin/rails db:migrate`, which migrates the schema and — through the
 `db:privileges` hook — grants `reader_prod` its read surface and locks down the
 status function (`apps/admin/DEPLOY.md`). The admin should go healthy at `/up`.
 
